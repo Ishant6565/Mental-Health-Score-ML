@@ -1,12 +1,19 @@
 (() => {
   "use strict";
 
-  const API_BASE = "https://mansik-santulan-score.onrender.com";
+  // Relative endpoint resolves dynamically wherever the FastAPI app is mounted
+  const API_BASE = "";
 
+  // DOM Element References
   const form = document.getElementById("predict-form");
   const submitBtn = document.getElementById("submit-btn");
   const resetBtn = document.getElementById("reset-btn");
   const errorRetryBtn = document.getElementById("error-retry-btn");
+  const loadSampleBtn = document.getElementById("load-sample-btn");
+  const openMetricsBtn = document.getElementById("open-metrics-btn");
+  const closeMetricsBtn = document.getElementById("close-metrics-btn");
+  const metricsModal = document.getElementById("metrics-modal");
+  const clearHistoryBtn = document.getElementById("clear-history-btn");
 
   const stateIdle = document.getElementById("state-idle");
   const stateLoading = document.getElementById("state-loading");
@@ -15,22 +22,50 @@
 
   const scoreNumberEl = document.getElementById("score-number");
   const scoreBandEl = document.getElementById("score-band");
+  const confIntervalEl = document.getElementById("conf-interval");
   const scoreContextEl = document.getElementById("score-context");
   const gaugeFill = document.getElementById("gauge-fill");
-  const errorLabelEl = document.getElementById("error-label");
+  const errorTitleEl = document.getElementById("error-title");
   const errorCopyEl = document.getElementById("error-copy");
 
-  const GAUGE_ARC_LENGTH = 314; // approx pi * r(100)
+  const positiveContribList = document.getElementById("positive-contrib-list");
+  const negativeContribList = document.getElementById("negative-contrib-list");
+  const positiveContribBlock = document.getElementById("positive-contrib-block");
+  const negativeContribBlock = document.getElementById("negative-contrib-block");
+  const historyTbody = document.getElementById("history-tbody");
+
+  const stressHiddenInput = document.getElementById("stress_level");
+  const segGroup = document.getElementById("stress_level_group");
+
+  const GAUGE_ARC_LENGTH = 314;
+  let sessionHistory = [];
 
   // ---------------------------------------------------------
-  // Draw tick marks on both gauges (0..10, every 2 units)
+  // Mouse-tracking spotlight effect for Linear cards
+  // ---------------------------------------------------------
+  function setupSpotlights() {
+    const cards = document.querySelectorAll(".spotlight-card");
+    cards.forEach((card) => {
+      card.addEventListener("pointermove", (e) => {
+        const rect = card.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+        card.style.setProperty("--mouse-x", `${x}px`);
+        card.style.setProperty("--mouse-y", `${y}px`);
+      });
+    });
+  }
+  setupSpotlights();
+
+  // ---------------------------------------------------------
+  // Draw tick marks on SVG gauge
   // ---------------------------------------------------------
   function drawTicks() {
     document.querySelectorAll(".gauge-ticks").forEach((g) => {
       g.innerHTML = "";
       const cx = 120, cy = 140, rOuter = 100, rInner = 90;
       for (let i = 0; i <= 10; i += 2) {
-        const angle = Math.PI - (i / 10) * Math.PI; // 180deg -> 0deg
+        const angle = Math.PI - (i / 10) * Math.PI;
         const x1 = cx + rOuter * Math.cos(angle);
         const y1 = cy - rOuter * Math.sin(angle);
         const x2 = cx + rInner * Math.cos(angle);
@@ -47,21 +82,25 @@
   drawTicks();
 
   // ---------------------------------------------------------
-  // Segmented control (stress_level) wiring
+  // Segmented control (stress_level)
   // ---------------------------------------------------------
-  const segGroup = document.getElementById("stress_level_group");
-  const stressHiddenInput = document.getElementById("stress_level");
-  segGroup.querySelectorAll(".seg-btn").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      segGroup.querySelectorAll(".seg-btn").forEach((b) => b.classList.remove("active"));
-      btn.classList.add("active");
-      stressHiddenInput.value = btn.dataset.value;
-      clearFieldError(stressHiddenInput);
+  if (segGroup) {
+    segGroup.querySelectorAll(".seg-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        segGroup.querySelectorAll(".seg-btn").forEach((b) => {
+          b.classList.remove("active");
+          b.setAttribute("aria-checked", "false");
+        });
+        btn.classList.add("active");
+        btn.setAttribute("aria-checked", "true");
+        stressHiddenInput.value = btn.dataset.value;
+        clearFieldError(stressHiddenInput);
+      });
     });
-  });
+  }
 
   // ---------------------------------------------------------
-  // Field-level error helpers
+  // Field validation helpers
   // ---------------------------------------------------------
   function fieldWrapper(input) {
     return input.closest(".field");
@@ -89,15 +128,14 @@
   }
 
   // ---------------------------------------------------------
-  // Client-side validation mirroring the StudentData model
+  // Client-side validation mirroring StudentDataInput
   // ---------------------------------------------------------
   function validate(payload) {
     const errors = [];
-
     const numericChecks = [
       ["age", 10, 100],
       ["avg_daily_usage_hours", 0, 24],
-      ["daily_unlocks", 0, Infinity],
+      ["daily_unlocks", 0, 2000],
       ["study_hours", 0, 24],
       ["physical_activity_hours", 0, 24],
       ["sleep_hours_per_night", 0, 24],
@@ -109,7 +147,7 @@
       if (val === "" || val === null || Number.isNaN(val)) {
         errors.push([input, "This field is required."]);
       } else if (val < min || val > max) {
-        errors.push([input, `Must be between ${min} and ${max === Infinity ? "0+" : max}.`]);
+        errors.push([input, `Value must be between ${min} and ${max}.`]);
       }
     });
 
@@ -121,15 +159,12 @@
     });
 
     if (!payload.stress_level) {
-      errors.push([stressHiddenInput, "Pick a stress level."]);
+      errors.push([stressHiddenInput, "Please select perceived stress level."]);
     }
 
     return errors;
   }
 
-  // ---------------------------------------------------------
-  // Gather form data into the exact StudentData shape
-  // ---------------------------------------------------------
   function collectPayload() {
     const fd = new FormData(form);
     return {
@@ -149,11 +184,14 @@
   }
 
   // ---------------------------------------------------------
-  // UI state switching
+  // UI State switcher
   // ---------------------------------------------------------
   function showState(name) {
-    [stateIdle, stateLoading, stateResult, stateError].forEach((el) => (el.hidden = true));
-    ({ idle: stateIdle, loading: stateLoading, result: stateResult, error: stateError }[name]).hidden = false;
+    [stateIdle, stateLoading, stateResult, stateError].forEach((el) => {
+      if (el) el.hidden = true;
+    });
+    const target = { idle: stateIdle, loading: stateLoading, result: stateResult, error: stateError }[name];
+    if (target) target.hidden = false;
   }
 
   function setSubmitting(isSubmitting) {
@@ -161,68 +199,132 @@
     submitBtn.classList.toggle("loading", isSubmitting);
   }
 
-  function bandFor(score) {
-    if (score < 4) {
-      return {
-        label: "Signal: strained",
-        context: "Your responses suggest elevated strain right now. Small shifts in sleep or screen time can go a long way.",
-      };
+  // ---------------------------------------------------------
+  // Animate Number Counter
+  // ---------------------------------------------------------
+  function animateScoreNumber(targetValue, duration = 800) {
+    const startTime = performance.now();
+    const startValue = 0;
+
+    function step(currentTime) {
+      const elapsed = currentTime - startTime;
+      const progress = Math.min(elapsed / duration, 1);
+      // Expo-out easing
+      const easedProgress = progress === 1 ? 1 : 1 - Math.pow(2, -10 * progress);
+      const currentVal = startValue + (targetValue - startValue) * easedProgress;
+      scoreNumberEl.textContent = currentVal.toFixed(2);
+
+      if (progress < 1) {
+        requestAnimationFrame(step);
+      } else {
+        scoreNumberEl.textContent = targetValue.toFixed(2);
+      }
     }
-    if (score < 7) {
-      return {
-        label: "Signal: balanced",
-        context: "Your rhythm looks fairly steady, with some room to recover and reset.",
-      };
-    }
-    return {
-      label: "Signal: strong",
-      context: "Your habits point to a well-supported, resilient baseline. Keep it up.",
-    };
+    requestAnimationFrame(step);
   }
 
-  function renderResult(score) {
+  // ---------------------------------------------------------
+  // Render Result & Explainability
+  // ---------------------------------------------------------
+  function renderResult(data, payload) {
+    const score = data.predicted_mental_health_score;
     const clamped = Math.max(0, Math.min(10, score));
-    const { label, context } = bandFor(clamped);
 
-    scoreNumberEl.textContent = score.toFixed(2);
-    scoreBandEl.textContent = label;
-    scoreContextEl.textContent = context;
+    animateScoreNumber(score);
+    scoreBandEl.textContent = data.score_band;
+    scoreBandEl.className = `band-tag ${data.score_band}`;
 
-    // reset then animate the arc fill on next frame
-    gaugeFill.style.transition = "none";
-    gaugeFill.style.strokeDashoffset = String(GAUGE_ARC_LENGTH);
-    requestAnimationFrame(() => {
-      gaugeFill.style.transition = "";
-      const offset = GAUGE_ARC_LENGTH * (1 - clamped / 10);
-      gaugeFill.style.strokeDashoffset = String(offset);
-    });
+    if (data.confidence_interval && data.confidence_interval.length === 2) {
+      confIntervalEl.textContent = `90% CI: [${data.confidence_interval[0]} – ${data.confidence_interval[1]}]`;
+    } else {
+      confIntervalEl.textContent = "";
+    }
+
+    scoreContextEl.textContent = data.interpretation || "Predictive score modeled on student behavioral patterns.";
+
+    // Animate Gauge Arc
+    if (gaugeFill) {
+      gaugeFill.style.transition = "none";
+      gaugeFill.style.strokeDashoffset = String(GAUGE_ARC_LENGTH);
+      requestAnimationFrame(() => {
+        gaugeFill.style.transition = "stroke-dashoffset 0.9s cubic-bezier(0.16, 1, 0.3, 1)";
+        const offset = GAUGE_ARC_LENGTH * (1 - clamped / 10);
+        gaugeFill.style.strokeDashoffset = String(offset);
+      });
+    }
+
+    // Render positive contributions
+    positiveContribList.innerHTML = "";
+    if (data.top_positive_contributors && data.top_positive_contributors.length > 0) {
+      positiveContribBlock.hidden = false;
+      data.top_positive_contributors.forEach((c) => {
+        const row = document.createElement("div");
+        row.className = "contrib-row";
+        row.innerHTML = `
+          <span class="contrib-name">${c.display_name}</span>
+          <div class="contrib-meta">
+            <span class="contrib-val">${c.user_value}</span>
+            <span class="contrib-badge pos">+${c.impact.toFixed(2)}</span>
+          </div>
+        `;
+        positiveContribList.appendChild(row);
+      });
+    } else {
+      positiveContribBlock.hidden = true;
+    }
+
+    // Render negative contributions
+    negativeContribList.innerHTML = "";
+    if (data.top_negative_contributors && data.top_negative_contributors.length > 0) {
+      negativeContribBlock.hidden = false;
+      data.top_negative_contributors.forEach((c) => {
+        const row = document.createElement("div");
+        row.className = "contrib-row";
+        row.innerHTML = `
+          <span class="contrib-name">${c.display_name}</span>
+          <div class="contrib-meta">
+            <span class="contrib-val">${c.user_value}</span>
+            <span class="contrib-badge neg">${c.impact.toFixed(2)}</span>
+          </div>
+        `;
+        negativeContribList.appendChild(row);
+      });
+    } else {
+      negativeContribBlock.hidden = true;
+    }
+
+    // Add to session history
+    const historyItem = {
+      time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" }),
+      score: score.toFixed(2),
+      band: data.score_band,
+      usage: `${payload.avg_daily_usage_hours}h screen / ${payload.sleep_hours_per_night}h sleep`
+    };
+    sessionHistory.unshift(historyItem);
+    renderHistoryTable();
 
     showState("result");
   }
 
-  function renderError(label, copy) {
-    errorLabelEl.textContent = label;
-    errorCopyEl.textContent = copy;
-    showState("error");
+  function renderHistoryTable() {
+    if (!historyTbody) return;
+    historyTbody.innerHTML = "";
+    sessionHistory.slice(0, 5).forEach((item) => {
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td style="font-family: var(--font-mono);">${item.time}</td>
+        <td><strong style="font-family: var(--font-mono); color: var(--text-main);">${item.score}</strong></td>
+        <td><span class="band-tag ${item.band}" style="font-size:0.6rem; padding:0.1rem 0.4rem;">${item.band}</span></td>
+        <td style="font-family: var(--font-mono); font-size: 0.7rem;">${item.usage}</td>
+      `;
+      historyTbody.appendChild(tr);
+    });
   }
 
-  // ---------------------------------------------------------
-  // Parse FastAPI / Pydantic 422 error responses into
-  // field-level messages where possible
-  // ---------------------------------------------------------
-  function applyServerValidationErrors(detail) {
-    if (!Array.isArray(detail)) return false;
-    let matched = false;
-    detail.forEach((err) => {
-      const field = Array.isArray(err.loc) ? err.loc[err.loc.length - 1] : null;
-      const input = field ? document.getElementById(field) : null;
-      const target = field === "stress_level" ? stressHiddenInput : input;
-      if (target) {
-        setFieldError(target, err.msg || "Invalid value.");
-        matched = true;
-      }
-    });
-    return matched;
+  function renderError(title, message) {
+    if (errorTitleEl) errorTitleEl.textContent = title;
+    if (errorCopyEl) errorCopyEl.textContent = message;
+    showState("error");
   }
 
   // ---------------------------------------------------------
@@ -253,52 +355,142 @@
 
       if (res.status === 422) {
         const body = await res.json().catch(() => null);
-        const matched = body && applyServerValidationErrors(body.detail);
-        renderError(
-          "Check your inputs",
-          matched
-            ? "The API rejected a few fields — details are marked on the form."
-            : "The API rejected this submission. Please review your inputs and try again."
-        );
+        if (body && Array.isArray(body.errors)) {
+          body.errors.forEach((err) => {
+            const input = document.getElementById(err.field);
+            if (input) setFieldError(input, err.message);
+          });
+        }
+        renderError("Validation Error", "The model server rejected one or more inputs. Please check highlighted fields.");
         return;
       }
 
       if (!res.ok) {
-        let detailMsg = `The API responded with status ${res.status}.`;
         const body = await res.json().catch(() => null);
-        if (body && typeof body.detail === "string") detailMsg = body.detail;
-        renderError("Prediction failed", detailMsg);
+        const msg = body?.detail || `API responded with HTTP status ${res.status}.`;
+        renderError("Prediction Request Failed", msg);
         return;
       }
 
       const data = await res.json();
-      if (typeof data.predicted_mental_health_score !== "number") {
-        renderError("Unexpected response", "The API responded, but the score was missing or malformed.");
-        return;
-      }
-
-      renderResult(data.predicted_mental_health_score);
+      renderResult(data, payload);
     } catch (err) {
       renderError(
-        "Can't reach the server",
-        `Couldn't connect to ${API_BASE}. Make sure the backend is running (uvicorn main:app --port 2200 --reload) and reachable from this page.`
+        "Connection Unavailable",
+        "Could not connect to the ML prediction service. Verify backend is active on http://127.0.0.1:8000."
       );
     } finally {
       setSubmitting(false);
     }
   });
 
-  // live-clear errors as the user edits
+  // ---------------------------------------------------------
+  // Demo Sample Profiles
+  // ---------------------------------------------------------
+  const sampleProfiles = [
+    {
+      age: 21,
+      gender: "Female",
+      country: "India",
+      academic_level: "Undergraduate",
+      most_used_platform: "Instagram",
+      purpose_of_use: "Entertainment",
+      avg_daily_usage_hours: 3.5,
+      daily_unlocks: 90,
+      study_hours: 4.0,
+      physical_activity_hours: 1.5,
+      sleep_hours_per_night: 7.5,
+      stress_level: "Medium"
+    },
+    {
+      age: 23,
+      gender: "Male",
+      country: "USA",
+      academic_level: "Graduate",
+      most_used_platform: "YouTube",
+      purpose_of_use: "Education",
+      avg_daily_usage_hours: 2.0,
+      daily_unlocks: 60,
+      study_hours: 6.5,
+      physical_activity_hours: 2.0,
+      sleep_hours_per_night: 8.0,
+      stress_level: "Low"
+    },
+    {
+      age: 19,
+      gender: "Female",
+      country: "UK",
+      academic_level: "High School",
+      most_used_platform: "TikTok",
+      purpose_of_use: "Entertainment",
+      avg_daily_usage_hours: 7.5,
+      daily_unlocks: 220,
+      study_hours: 1.5,
+      physical_activity_hours: 0.5,
+      sleep_hours_per_night: 4.5,
+      stress_level: "Very High"
+    }
+  ];
+  let sampleIndex = 0;
+
+  if (loadSampleBtn) {
+    loadSampleBtn.addEventListener("click", () => {
+      const profile = sampleProfiles[sampleIndex % sampleProfiles.length];
+      sampleIndex++;
+
+      document.getElementById("age").value = profile.age;
+      document.getElementById("gender").value = profile.gender;
+      document.getElementById("country").value = profile.country;
+      document.getElementById("academic_level").value = profile.academic_level;
+      document.getElementById("most_used_platform").value = profile.most_used_platform;
+      document.getElementById("purpose_of_use").value = profile.purpose_of_use;
+      document.getElementById("avg_daily_usage_hours").value = profile.avg_daily_usage_hours;
+      document.getElementById("daily_unlocks").value = profile.daily_unlocks;
+      document.getElementById("study_hours").value = profile.study_hours;
+      document.getElementById("physical_activity_hours").value = profile.physical_activity_hours;
+      document.getElementById("sleep_hours_per_night").value = profile.sleep_hours_per_night;
+
+      stressHiddenInput.value = profile.stress_level;
+      if (segGroup) {
+        segGroup.querySelectorAll(".seg-btn").forEach((btn) => {
+          const isMatch = btn.dataset.value === profile.stress_level;
+          btn.classList.toggle("active", isMatch);
+          btn.setAttribute("aria-checked", isMatch ? "true" : "false");
+        });
+      }
+
+      clearAllErrors();
+    });
+  }
+
+  // ---------------------------------------------------------
+  // Modal handlers
+  // ---------------------------------------------------------
+  if (openMetricsBtn && metricsModal) {
+    openMetricsBtn.addEventListener("click", () => metricsModal.showModal());
+  }
+  if (closeMetricsBtn && metricsModal) {
+    closeMetricsBtn.addEventListener("click", () => metricsModal.close());
+  }
+  if (metricsModal) {
+    metricsModal.addEventListener("click", (e) => {
+      if (e.target === metricsModal) metricsModal.close();
+    });
+  }
+
+  if (clearHistoryBtn) {
+    clearHistoryBtn.addEventListener("click", () => {
+      sessionHistory = [];
+      renderHistoryTable();
+    });
+  }
+
+  if (resetBtn) resetBtn.addEventListener("click", () => showState("idle"));
+  if (errorRetryBtn) errorRetryBtn.addEventListener("click", () => showState("idle"));
+
+  // Input listener to clear errors live
   form.querySelectorAll("input, select").forEach((el) => {
     el.addEventListener("input", () => clearFieldError(el));
     el.addEventListener("change", () => clearFieldError(el));
-  });
-
-  resetBtn.addEventListener("click", () => {
-    showState("idle");
-  });
-
-  errorRetryBtn.addEventListener("click", () => {
-    showState("idle");
   });
 })();

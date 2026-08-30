@@ -1,9 +1,10 @@
 (() => {
   "use strict";
 
-  // Use relative endpoint so it dynamically resolves wherever the server is mounted
+  // Relative endpoint resolves dynamically wherever the FastAPI app is mounted
   const API_BASE = "";
 
+  // DOM Element References
   const form = document.getElementById("predict-form");
   const submitBtn = document.getElementById("submit-btn");
   const resetBtn = document.getElementById("reset-btn");
@@ -40,6 +41,23 @@
   let sessionHistory = [];
 
   // ---------------------------------------------------------
+  // Mouse-tracking spotlight effect for Linear cards
+  // ---------------------------------------------------------
+  function setupSpotlights() {
+    const cards = document.querySelectorAll(".spotlight-card");
+    cards.forEach((card) => {
+      card.addEventListener("pointermove", (e) => {
+        const rect = card.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+        card.style.setProperty("--mouse-x", `${x}px`);
+        card.style.setProperty("--mouse-y", `${y}px`);
+      });
+    });
+  }
+  setupSpotlights();
+
+  // ---------------------------------------------------------
   // Draw tick marks on SVG gauge
   // ---------------------------------------------------------
   function drawTicks() {
@@ -66,14 +84,20 @@
   // ---------------------------------------------------------
   // Segmented control (stress_level)
   // ---------------------------------------------------------
-  segGroup.querySelectorAll(".seg-btn").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      segGroup.querySelectorAll(".seg-btn").forEach((b) => b.classList.remove("active"));
-      btn.classList.add("active");
-      stressHiddenInput.value = btn.dataset.value;
-      clearFieldError(stressHiddenInput);
+  if (segGroup) {
+    segGroup.querySelectorAll(".seg-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        segGroup.querySelectorAll(".seg-btn").forEach((b) => {
+          b.classList.remove("active");
+          b.setAttribute("aria-checked", "false");
+        });
+        btn.classList.add("active");
+        btn.setAttribute("aria-checked", "true");
+        stressHiddenInput.value = btn.dataset.value;
+        clearFieldError(stressHiddenInput);
+      });
     });
-  });
+  }
 
   // ---------------------------------------------------------
   // Field validation helpers
@@ -123,7 +147,7 @@
       if (val === "" || val === null || Number.isNaN(val)) {
         errors.push([input, "This field is required."]);
       } else if (val < min || val > max) {
-        errors.push([input, `Must be between ${min} and ${max}.`]);
+        errors.push([input, `Value must be between ${min} and ${max}.`]);
       }
     });
 
@@ -163,13 +187,40 @@
   // UI State switcher
   // ---------------------------------------------------------
   function showState(name) {
-    [stateIdle, stateLoading, stateResult, stateError].forEach((el) => (el.hidden = true));
-    ({ idle: stateIdle, loading: stateLoading, result: stateResult, error: stateError }[name]).hidden = false;
+    [stateIdle, stateLoading, stateResult, stateError].forEach((el) => {
+      if (el) el.hidden = true;
+    });
+    const target = { idle: stateIdle, loading: stateLoading, result: stateResult, error: stateError }[name];
+    if (target) target.hidden = false;
   }
 
   function setSubmitting(isSubmitting) {
     submitBtn.disabled = isSubmitting;
     submitBtn.classList.toggle("loading", isSubmitting);
+  }
+
+  // ---------------------------------------------------------
+  // Animate Number Counter
+  // ---------------------------------------------------------
+  function animateScoreNumber(targetValue, duration = 800) {
+    const startTime = performance.now();
+    const startValue = 0;
+
+    function step(currentTime) {
+      const elapsed = currentTime - startTime;
+      const progress = Math.min(elapsed / duration, 1);
+      // Expo-out easing
+      const easedProgress = progress === 1 ? 1 : 1 - Math.pow(2, -10 * progress);
+      const currentVal = startValue + (targetValue - startValue) * easedProgress;
+      scoreNumberEl.textContent = currentVal.toFixed(2);
+
+      if (progress < 1) {
+        requestAnimationFrame(step);
+      } else {
+        scoreNumberEl.textContent = targetValue.toFixed(2);
+      }
+    }
+    requestAnimationFrame(step);
   }
 
   // ---------------------------------------------------------
@@ -179,26 +230,28 @@
     const score = data.predicted_mental_health_score;
     const clamped = Math.max(0, Math.min(10, score));
 
-    scoreNumberEl.textContent = score.toFixed(2);
+    animateScoreNumber(score);
     scoreBandEl.textContent = data.score_band;
     scoreBandEl.className = `band-tag ${data.score_band}`;
-    
+
     if (data.confidence_interval && data.confidence_interval.length === 2) {
       confIntervalEl.textContent = `90% CI: [${data.confidence_interval[0]} – ${data.confidence_interval[1]}]`;
     } else {
       confIntervalEl.textContent = "";
     }
-    
-    scoreContextEl.textContent = data.interpretation;
+
+    scoreContextEl.textContent = data.interpretation || "Predictive score modeled on student behavioral patterns.";
 
     // Animate Gauge Arc
-    gaugeFill.style.transition = "none";
-    gaugeFill.style.strokeDashoffset = String(GAUGE_ARC_LENGTH);
-    requestAnimationFrame(() => {
-      gaugeFill.style.transition = "stroke-dashoffset 1s cubic-bezier(0.16, 1, 0.3, 1)";
-      const offset = GAUGE_ARC_LENGTH * (1 - clamped / 10);
-      gaugeFill.style.strokeDashoffset = String(offset);
-    });
+    if (gaugeFill) {
+      gaugeFill.style.transition = "none";
+      gaugeFill.style.strokeDashoffset = String(GAUGE_ARC_LENGTH);
+      requestAnimationFrame(() => {
+        gaugeFill.style.transition = "stroke-dashoffset 0.9s cubic-bezier(0.16, 1, 0.3, 1)";
+        const offset = GAUGE_ARC_LENGTH * (1 - clamped / 10);
+        gaugeFill.style.strokeDashoffset = String(offset);
+      });
+    }
 
     // Render positive contributions
     positiveContribList.innerHTML = "";
@@ -254,22 +307,23 @@
   }
 
   function renderHistoryTable() {
+    if (!historyTbody) return;
     historyTbody.innerHTML = "";
     sessionHistory.slice(0, 5).forEach((item) => {
       const tr = document.createElement("tr");
       tr.innerHTML = `
-        <td>${item.time}</td>
-        <td><strong>${item.score}</strong></td>
-        <td><span class="band-tag ${item.band}" style="font-size:0.65rem; padding:0.1rem 0.4rem;">${item.band}</span></td>
-        <td>${item.usage}</td>
+        <td style="font-family: var(--font-mono);">${item.time}</td>
+        <td><strong style="font-family: var(--font-mono); color: var(--text-main);">${item.score}</strong></td>
+        <td><span class="band-tag ${item.band}" style="font-size:0.6rem; padding:0.1rem 0.4rem;">${item.band}</span></td>
+        <td style="font-family: var(--font-mono); font-size: 0.7rem;">${item.usage}</td>
       `;
       historyTbody.appendChild(tr);
     });
   }
 
   function renderError(title, message) {
-    errorTitleEl.textContent = title;
-    errorCopyEl.textContent = message;
+    if (errorTitleEl) errorTitleEl.textContent = title;
+    if (errorCopyEl) errorCopyEl.textContent = message;
     showState("error");
   }
 
@@ -323,14 +377,16 @@
     } catch (err) {
       renderError(
         "Connection Unavailable",
-        "Could not connect to the ML prediction service. Verify backend is running on http://127.0.0.1:8000."
+        "Could not connect to the ML prediction service. Verify backend is active on http://127.0.0.1:8000."
       );
     } finally {
       setSubmitting(false);
     }
   });
 
-  // Sample data loader
+  // ---------------------------------------------------------
+  // Demo Sample Profiles
+  // ---------------------------------------------------------
   const sampleProfiles = [
     {
       age: 21,
@@ -377,44 +433,60 @@
   ];
   let sampleIndex = 0;
 
-  loadSampleBtn.addEventListener("click", () => {
-    const profile = sampleProfiles[sampleIndex % sampleProfiles.length];
-    sampleIndex++;
+  if (loadSampleBtn) {
+    loadSampleBtn.addEventListener("click", () => {
+      const profile = sampleProfiles[sampleIndex % sampleProfiles.length];
+      sampleIndex++;
 
-    document.getElementById("age").value = profile.age;
-    document.getElementById("gender").value = profile.gender;
-    document.getElementById("country").value = profile.country;
-    document.getElementById("academic_level").value = profile.academic_level;
-    document.getElementById("most_used_platform").value = profile.most_used_platform;
-    document.getElementById("purpose_of_use").value = profile.purpose_of_use;
-    document.getElementById("avg_daily_usage_hours").value = profile.avg_daily_usage_hours;
-    document.getElementById("daily_unlocks").value = profile.daily_unlocks;
-    document.getElementById("study_hours").value = profile.study_hours;
-    document.getElementById("physical_activity_hours").value = profile.physical_activity_hours;
-    document.getElementById("sleep_hours_per_night").value = profile.sleep_hours_per_night;
+      document.getElementById("age").value = profile.age;
+      document.getElementById("gender").value = profile.gender;
+      document.getElementById("country").value = profile.country;
+      document.getElementById("academic_level").value = profile.academic_level;
+      document.getElementById("most_used_platform").value = profile.most_used_platform;
+      document.getElementById("purpose_of_use").value = profile.purpose_of_use;
+      document.getElementById("avg_daily_usage_hours").value = profile.avg_daily_usage_hours;
+      document.getElementById("daily_unlocks").value = profile.daily_unlocks;
+      document.getElementById("study_hours").value = profile.study_hours;
+      document.getElementById("physical_activity_hours").value = profile.physical_activity_hours;
+      document.getElementById("sleep_hours_per_night").value = profile.sleep_hours_per_night;
 
-    stressHiddenInput.value = profile.stress_level;
-    segGroup.querySelectorAll(".seg-btn").forEach((btn) => {
-      btn.classList.toggle("active", btn.dataset.value === profile.stress_level);
+      stressHiddenInput.value = profile.stress_level;
+      if (segGroup) {
+        segGroup.querySelectorAll(".seg-btn").forEach((btn) => {
+          const isMatch = btn.dataset.value === profile.stress_level;
+          btn.classList.toggle("active", isMatch);
+          btn.setAttribute("aria-checked", isMatch ? "true" : "false");
+        });
+      }
+
+      clearAllErrors();
     });
+  }
 
-    clearAllErrors();
-  });
-
+  // ---------------------------------------------------------
   // Modal handlers
-  openMetricsBtn.addEventListener("click", () => metricsModal.showModal());
-  closeMetricsBtn.addEventListener("click", () => metricsModal.close());
-  metricsModal.addEventListener("click", (e) => {
-    if (e.target === metricsModal) metricsModal.close();
-  });
+  // ---------------------------------------------------------
+  if (openMetricsBtn && metricsModal) {
+    openMetricsBtn.addEventListener("click", () => metricsModal.showModal());
+  }
+  if (closeMetricsBtn && metricsModal) {
+    closeMetricsBtn.addEventListener("click", () => metricsModal.close());
+  }
+  if (metricsModal) {
+    metricsModal.addEventListener("click", (e) => {
+      if (e.target === metricsModal) metricsModal.close();
+    });
+  }
 
-  clearHistoryBtn.addEventListener("click", () => {
-    sessionHistory = [];
-    renderHistoryTable();
-  });
+  if (clearHistoryBtn) {
+    clearHistoryBtn.addEventListener("click", () => {
+      sessionHistory = [];
+      renderHistoryTable();
+    });
+  }
 
-  resetBtn.addEventListener("click", () => showState("idle"));
-  errorRetryBtn.addEventListener("click", () => showState("idle"));
+  if (resetBtn) resetBtn.addEventListener("click", () => showState("idle"));
+  if (errorRetryBtn) errorRetryBtn.addEventListener("click", () => showState("idle"));
 
   // Input listener to clear errors live
   form.querySelectorAll("input, select").forEach((el) => {
