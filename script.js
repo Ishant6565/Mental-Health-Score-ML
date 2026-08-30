@@ -41,6 +41,20 @@
   let sessionHistory = [];
 
   // ---------------------------------------------------------
+  // UI State switcher
+  // ---------------------------------------------------------
+  function showState(name) {
+    [stateIdle, stateLoading, stateResult, stateError].forEach((el) => {
+      if (el) el.hidden = true;
+    });
+    const target = { idle: stateIdle, loading: stateLoading, result: stateResult, error: stateError }[name];
+    if (target) target.hidden = false;
+  }
+
+  // Ensure idle state on initialization
+  showState("idle");
+
+  // ---------------------------------------------------------
   // Mouse-tracking spotlight effect for Linear cards
   // ---------------------------------------------------------
   function setupSpotlights() {
@@ -183,17 +197,6 @@
     };
   }
 
-  // ---------------------------------------------------------
-  // UI State switcher
-  // ---------------------------------------------------------
-  function showState(name) {
-    [stateIdle, stateLoading, stateResult, stateError].forEach((el) => {
-      if (el) el.hidden = true;
-    });
-    const target = { idle: stateIdle, loading: stateLoading, result: stateResult, error: stateError }[name];
-    if (target) target.hidden = false;
-  }
-
   function setSubmitting(isSubmitting) {
     submitBtn.disabled = isSubmitting;
     submitBtn.classList.toggle("loading", isSubmitting);
@@ -209,7 +212,6 @@
     function step(currentTime) {
       const elapsed = currentTime - startTime;
       const progress = Math.min(elapsed / duration, 1);
-      // Expo-out easing
       const easedProgress = progress === 1 ? 1 : 1 - Math.pow(2, -10 * progress);
       const currentVal = startValue + (targetValue - startValue) * easedProgress;
       scoreNumberEl.textContent = currentVal.toFixed(2);

@@ -80,6 +80,10 @@
   padding: 0;
 }
 
+[hidden] {
+  display: none !important;
+}
+
 html {
   color-scheme: dark;
   scroll-behavior: smooth;
@@ -836,13 +840,17 @@ select option {
   animation: fadeIn 0.35s var(--ease-expo);
 }
 
+.state[hidden] {
+  display: none !important;
+}
+
 @keyframes fadeIn {
   from { opacity: 0; transform: translateY(6px); }
   to { opacity: 1; transform: translateY(0); }
 }
 
 /* Idle State */
-.state-idle {
+.state-idle:not([hidden]) {
   text-align: center;
   padding: 3rem 1.5rem;
   display: flex;
@@ -909,7 +917,7 @@ select option {
 }
 
 /* Loading Radar State */
-.state-loading {
+.state-loading:not([hidden]) {
   text-align: center;
   padding: 4rem 1.5rem;
   display: flex;
@@ -1300,7 +1308,7 @@ select option {
    ERROR CARD
    ============================================================================== */
 
-.state-error {
+.state-error:not([hidden]) {
   text-align: center;
   padding: 3rem 1.5rem;
   display: flex;
