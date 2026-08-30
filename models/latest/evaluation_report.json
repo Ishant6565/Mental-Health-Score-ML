@@ -1,0 +1,58 @@
+{
+  "metrics": {
+    "r2_score": 0.8775,
+    "root_mean_squared_error": 0.4676,
+    "mean_absolute_error": 0.3496,
+    "median_absolute_error": 0.2737,
+    "explained_variance": 0.878
+  },
+  "residual_distribution": {
+    "mean_residual": 0.029,
+    "residual_std": 0.4667,
+    "max_absolute_error": 1.8287,
+    "residuals_within_0_5_pts_pct": 76.1,
+    "residuals_within_1_0_pts_pct": 95.0
+  },
+  "worst_prediction_cases": [
+    {
+      "actual_score": 4.9,
+      "predicted_score": 6.729,
+      "residual": -1.829,
+      "screen_time": 4.0,
+      "sleep_hours": 7.4,
+      "stress_level": "Medium"
+    },
+    {
+      "actual_score": 7.8,
+      "predicted_score": 5.999,
+      "residual": 1.801,
+      "screen_time": 4.2,
+      "sleep_hours": 7.8,
+      "stress_level": "Medium"
+    },
+    {
+      "actual_score": 4.9,
+      "predicted_score": 6.558,
+      "residual": -1.658,
+      "screen_time": 4.5,
+      "sleep_hours": 7.5,
+      "stress_level": "High"
+    },
+    {
+      "actual_score": 6.7,
+      "predicted_score": 5.108,
+      "residual": 1.592,
+      "screen_time": 6.2,
+      "sleep_hours": 5.7,
+      "stress_level": "High"
+    },
+    {
+      "actual_score": 4.8,
+      "predicted_score": 6.345,
+      "residual": -1.545,
+      "screen_time": 4.9,
+      "sleep_hours": 6.5,
+      "stress_level": "High"
+    }
+  ]
+}

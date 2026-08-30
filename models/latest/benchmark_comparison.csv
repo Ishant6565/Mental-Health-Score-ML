@@ -1,0 +1,6 @@
+Model,Test_MAE,Test_RMSE,Test_R2,CV_R2_Mean,CV_R2_Std
+Linear Regression,0.532,0.6735,0.7459,0.7296,0.0133
+Ridge Regressor,0.5318,0.6732,0.7461,0.7297,0.0133
+Random Forest (Default),0.3852,0.5008,0.8595,0.8357,0.0098
+Gradient Boosting,0.4312,0.5533,0.8285,0.8084,0.0121
+XGBoost,0.4295,0.552,0.8293,0.8076,0.0137

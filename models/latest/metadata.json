@@ -1,0 +1,95 @@
+{
+  "model_name": "RandomForestRegressor",
+  "version": "1.2.0",
+  "training_date": "2026-08-30T16:52:00.418289Z",
+  "dataset": {
+    "name": "Student Social Media and Mental Health Impact",
+    "total_records": 4998,
+    "train_records": 3998,
+    "test_records": 1000,
+    "target_variable": "Mental_Health_Score",
+    "target_range": [
+      3.6,
+      9.4
+    ],
+    "target_mean": 6.231,
+    "target_std": 1.278
+  },
+  "metrics": {
+    "test_r2": 0.8775,
+    "test_rmse": 0.4676,
+    "test_mae": 0.3496,
+    "best_cv_r2": 0.8508
+  },
+  "hyperparameters": {
+    "n_estimators": 150,
+    "min_samples_split": 2,
+    "min_samples_leaf": 1,
+    "max_features": 1.0,
+    "max_depth": null
+  },
+  "top_features": [
+    {
+      "feature": "screen_to_sleep_ratio",
+      "importance": 0.64892
+    },
+    {
+      "feature": "lifestyle_balance",
+      "importance": 0.12876
+    },
+    {
+      "feature": "Daily_Unlocks",
+      "importance": 0.03194
+    },
+    {
+      "feature": "Sleep_Hours_Per_Night",
+      "importance": 0.02059
+    },
+    {
+      "feature": "study_to_screen_ratio",
+      "importance": 0.01781
+    },
+    {
+      "feature": "Avg_Daily_Usage_Hours",
+      "importance": 0.01589
+    },
+    {
+      "feature": "Physical_Activity_Hours",
+      "importance": 0.01578
+    },
+    {
+      "feature": "total_daily_load",
+      "importance": 0.01301
+    },
+    {
+      "feature": "Age",
+      "importance": 0.01215
+    },
+    {
+      "feature": "Study_Hours",
+      "importance": 0.01
+    }
+  ],
+  "input_features": [
+    "Age",
+    "Gender",
+    "Country",
+    "Academic_Level",
+    "Most_Used_Platform",
+    "Purpose_Of_Use",
+    "Avg_Daily_Usage_Hours",
+    "Daily_Unlocks",
+    "Study_Hours",
+    "Physical_Activity_Hours",
+    "Sleep_Hours_Per_Night",
+    "Stress_Level"
+  ],
+  "engineered_features": [
+    "screen_to_sleep_ratio",
+    "study_to_screen_ratio",
+    "total_daily_load",
+    "lifestyle_balance",
+    "Grouped_country"
+  ],
+  "disclaimer": "This model is a behavioral research prototype and is NOT a medical diagnosis tool."
+}

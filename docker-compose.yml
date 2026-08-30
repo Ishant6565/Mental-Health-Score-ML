@@ -1,0 +1,25 @@
+version: "3.8"
+
+services:
+  mental-health-api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: mental-health-score-api
+    ports:
+      - "8000:8000"
+    environment:
+      - ENVIRONMENT=production
+      - DEBUG=False
+      - APP_NAME=Mental Health Score Predictive Service
+      - APP_VERSION=1.2.0
+      - HOST=0.0.0.0
+      - PORT=8000
+    volumes:
+      - ./models:/app/models
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:8000/health')\" || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
