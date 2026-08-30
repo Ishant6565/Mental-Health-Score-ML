@@ -3,7 +3,7 @@ import json
 import time
 import hashlib
 from typing import Dict, Any, Optional
-from datetime import datetime
+from datetime import datetime, timezone
 
 class ExperimentTracker:
     """
@@ -35,7 +35,7 @@ class ExperimentTracker:
         run_id = f"run_{int(time.time())}_{model_name.lower().replace(' ', '_')}"
         run_record = {
             "run_id": run_id,
-            "timestamp": datetime.utcnow().isoformat() + "Z",
+            "timestamp": datetime.now(timezone.utc).isoformat(),
             "model_name": model_name,
             "dataset_hash": self._compute_dataset_hash(dataset_path),
             "dataset_path": dataset_path,

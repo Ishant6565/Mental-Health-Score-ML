@@ -2,7 +2,7 @@ import os
 import sys
 import json
 import logging
-from datetime import datetime
+from datetime import datetime, timezone
 
 # Ensure project root is in sys.path
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
@@ -174,7 +174,7 @@ def train_and_serialize() -> None:
     metadata = {
         "model_name": "RandomForestRegressor",
         "version": "1.2.0",
-        "training_date": datetime.utcnow().isoformat() + "Z",
+        "training_date": datetime.now(timezone.utc).isoformat(),
         "dataset": {
             "name": "Student Social Media and Mental Health Impact",
             "total_records": len(df),

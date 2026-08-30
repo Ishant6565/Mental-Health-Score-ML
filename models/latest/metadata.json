@@ -1,7 +1,7 @@
 {
   "model_name": "RandomForestRegressor",
   "version": "1.2.0",
-  "training_date": "2026-08-30T16:52:00.418289Z",
+  "training_date": "2026-08-30T17:49:35.142769Z",
   "dataset": {
     "name": "Student Social Media and Mental Health Impact",
     "total_records": 4998,

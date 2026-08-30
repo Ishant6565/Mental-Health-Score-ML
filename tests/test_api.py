@@ -58,4 +58,4 @@ def test_explain_endpoint(client, sample_valid_payload):
 def test_static_index_served(client):
     res = client.get("/")
     assert res.status_code == 200
-    assert "Mental Health Signal" in res.text
+    assert "KyaHuaBhai" in res.text
