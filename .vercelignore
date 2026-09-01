@@ -1,0 +1,15 @@
+# Ignore Python files & ML model from Vercel static build
+main.py
+app/
+ml/
+models/
+tests/
+static/
+requirements.txt
+requirements-dev.txt
+Mental_Health_Model.pkl
+*.pkl
+*.ipynb
+Dockerfile
+docker-compose.yml
+index.legacy.html
