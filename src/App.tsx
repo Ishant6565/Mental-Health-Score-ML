@@ -5,6 +5,7 @@ import MentalHealthPredictor from './components/MentalHealthPredictor';
 import SearchChangedSection from './components/SearchChangedSection';
 import FeaturedVideoSection from './components/FeaturedVideoSection';
 import MissionSection from './components/MissionSection';
+import SolutionSection from './components/SolutionSection';
 import CTASection from './components/CTASection';
 import Footer from './components/Footer';
 import MindloopModal from './components/MindloopModals';
@@ -46,12 +47,15 @@ export const App: React.FC = () => {
       {/* 6. Mission Section with Scroll-Driven Word Reveal */}
       <MissionSection />
 
-      {/* 7. CTA Section with HLS Video Stream & Mental Health Suggestions */}
+      {/* 7. Cinematic Flower Video Panorama Banner */}
+      <SolutionSection />
+
+      {/* 8. CTA Section with HLS Video Stream & Mental Health Suggestions */}
       <CTASection
         onFeedbackClick={() => handleOpenModal('feedback')}
       />
 
-      {/* 8. Footer */}
+      {/* 9. Footer */}
       <Footer />
 
       {/* Interactive Modal */}
