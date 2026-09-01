@@ -3,7 +3,6 @@ import Navbar from './components/Navbar';
 import HeroSection from './components/HeroSection';
 import MentalHealthPredictor from './components/MentalHealthPredictor';
 import SearchChangedSection from './components/SearchChangedSection';
-import FeaturedVideoSection from './components/FeaturedVideoSection';
 import MissionSection from './components/MissionSection';
 import SolutionSection from './components/SolutionSection';
 import CTASection from './components/CTASection';
@@ -28,11 +27,11 @@ export const App: React.FC = () => {
   };
 
   return (
-    <div className="bg-background text-foreground min-h-screen font-sans selection:bg-foreground/20 selection:text-foreground antialiased">
-      {/* 1. Navbar */}
+    <div className="bg-background text-foreground min-h-screen font-sans selection:bg-foreground/20 selection:text-foreground antialiased overflow-x-hidden">
+      {/* 1. Mobile-Optimized Navbar */}
       <Navbar />
 
-      {/* 2. Hero Section */}
+      {/* 2. Responsive Hero Section */}
       <HeroSection />
 
       {/* 3. Mental Health Score ML Predictor Engine */}
@@ -41,24 +40,21 @@ export const App: React.FC = () => {
       {/* 4. Search has changed Section */}
       <SearchChangedSection />
 
-      {/* 5. Featured Blooming Flowers Video Section */}
-      <FeaturedVideoSection />
-
-      {/* 6. Mission Section with Scroll-Driven Word Reveal */}
+      {/* 5. Mission Section with Scroll-Driven Word Reveal */}
       <MissionSection />
 
-      {/* 7. Cinematic Flower Video Panorama Banner */}
+      {/* 6. Cinematic Flower Video Panorama Banner */}
       <SolutionSection />
 
-      {/* 8. CTA Section with HLS Video Stream & Mental Health Suggestions */}
+      {/* 7. CTA Section with HLS Video Stream & Mental Health Protocols */}
       <CTASection
         onFeedbackClick={() => handleOpenModal('feedback')}
       />
 
-      {/* 9. Footer */}
+      {/* 8. Footer */}
       <Footer />
 
-      {/* Interactive Modal */}
+      {/* Interactive Modals */}
       <MindloopModal
         isOpen={modalState.isOpen}
         type={modalState.type}

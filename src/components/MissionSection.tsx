@@ -14,7 +14,7 @@ const Word: React.FC<WordProps> = ({ children, progress, range, isSpecialHighlig
   return (
     <motion.span
       style={{ opacity }}
-      className={`inline-block mr-[0.28em] last:mr-0 transition-colors ${
+      className={`inline-block mr-[0.25em] last:mr-0 transition-colors ${
         isSpecialHighlight
           ? 'text-foreground font-semibold drop-shadow-[0_0_12px_rgba(255,255,255,0.4)]'
           : 'text-hero-subtitle font-normal'
@@ -45,12 +45,12 @@ export const MissionSection: React.FC = () => {
     <section 
       id="philosophy" 
       ref={containerRef} 
-      className="relative bg-background pt-0 pb-32 md:pb-44 px-6 md:px-12 overflow-hidden"
+      className="relative bg-background pt-0 pb-16 sm:pb-24 md:pb-36 px-4 sm:px-6 md:px-12 overflow-hidden"
     >
       <div className="max-w-6xl mx-auto flex flex-col items-center">
         
-        {/* Large 800x800 Video */}
-        <div className="w-full max-w-[800px] aspect-square rounded-3xl overflow-hidden mb-24 relative bg-card shadow-2xl border border-border/20">
+        {/* Large Video - 3D Visual Artwork */}
+        <div className="w-full max-w-[800px] aspect-square rounded-2xl sm:rounded-3xl overflow-hidden mb-12 sm:mb-20 relative bg-card shadow-2xl border border-border/20">
           <video
             src="https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20260325_132944_a0d124bb-eaa1-4082-aa30-2310efb42b4b.mp4"
             autoPlay
@@ -59,47 +59,48 @@ export const MissionSection: React.FC = () => {
             playsInline
             className="w-full h-full object-cover pointer-events-none"
           />
-          <div className="absolute inset-0 bg-gradient-to-t from-background/40 via-transparent to-transparent pointer-events-none" />
+          <div className="absolute inset-0 bg-gradient-to-t from-background/30 to-transparent pointer-events-none" />
         </div>
 
-        {/* Scroll-Driven Word Reveal: Paragraph 1 */}
-        <div className="text-2xl md:text-4xl lg:text-5xl font-medium tracking-[-1px] leading-[1.3] text-center max-w-5xl mx-auto flex flex-wrap justify-center">
-          {words1.map((word, index) => {
-            const cleanWord = word.replace(/[^a-zA-Z]/g, "").toLowerCase();
-            const isHighlight = highlightWords.has(cleanWord);
-            const start = (index / totalWords) * 0.9;
-            const end = ((index + 1) / totalWords) * 0.9 + 0.05;
+        {/* Scroll-Driven Text Content */}
+        <div className="w-full max-w-4xl mx-auto text-left flex flex-col gap-8 sm:gap-12">
+          
+          {/* Paragraph 1 */}
+          <p className="text-xl sm:text-3xl md:text-5xl lg:text-6xl font-medium tracking-tight leading-[1.3] sm:leading-[1.2]">
+            {words1.map((word, i) => {
+              const start = i / totalWords;
+              const end = start + (1 / totalWords);
+              return (
+                <Word
+                  key={`p1-${i}`}
+                  progress={scrollYProgress}
+                  range={[start, end]}
+                  isSpecialHighlight={highlightWords.has(word)}
+                >
+                  {word}
+                </Word>
+              );
+            })}
+          </p>
 
-            return (
-              <Word
-                key={`p1-${word}-${index}`}
-                progress={scrollYProgress}
-                range={[start, Math.min(end, 1)]}
-                isSpecialHighlight={isHighlight}
-              >
-                {word}
-              </Word>
-            );
-          })}
-        </div>
+          {/* Paragraph 2 */}
+          <p className="text-xl sm:text-3xl md:text-5xl lg:text-6xl font-medium tracking-tight leading-[1.3] sm:leading-[1.2]">
+            {words2.map((word, i) => {
+              const globalIndex = words1.length + i;
+              const start = globalIndex / totalWords;
+              const end = start + (1 / totalWords);
+              return (
+                <Word
+                  key={`p2-${i}`}
+                  progress={scrollYProgress}
+                  range={[start, end]}
+                >
+                  {word}
+                </Word>
+              );
+            })}
+          </p>
 
-        {/* Scroll-Driven Word Reveal: Paragraph 2 */}
-        <div className="text-xl md:text-2xl lg:text-3xl font-medium mt-10 text-center max-w-4xl mx-auto leading-relaxed flex flex-wrap justify-center text-muted-foreground">
-          {words2.map((word, index) => {
-            const globalIndex = words1.length + index;
-            const start = (globalIndex / totalWords) * 0.9;
-            const end = ((globalIndex + 1) / totalWords) * 0.9 + 0.05;
-
-            return (
-              <Word
-                key={`p2-${word}-${index}`}
-                progress={scrollYProgress}
-                range={[start, Math.min(end, 1)]}
-              >
-                {word}
-              </Word>
-            );
-          })}
         </div>
 
       </div>
