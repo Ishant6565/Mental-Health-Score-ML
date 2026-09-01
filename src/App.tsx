@@ -3,6 +3,7 @@ import Navbar from './components/Navbar';
 import HeroSection from './components/HeroSection';
 import MentalHealthPredictor from './components/MentalHealthPredictor';
 import SearchChangedSection from './components/SearchChangedSection';
+import FeaturedVideoSection from './components/FeaturedVideoSection';
 import MissionSection from './components/MissionSection';
 import CTASection from './components/CTASection';
 import Footer from './components/Footer';
@@ -39,15 +40,18 @@ export const App: React.FC = () => {
       {/* 4. Search has changed Section */}
       <SearchChangedSection />
 
-      {/* 5. Mission Section with Scroll-Driven Word Reveal */}
+      {/* 5. Featured Blooming Flowers Video Section */}
+      <FeaturedVideoSection />
+
+      {/* 6. Mission Section with Scroll-Driven Word Reveal */}
       <MissionSection />
 
-      {/* 6. CTA Section with HLS Video Stream & Mental Health Suggestions */}
+      {/* 7. CTA Section with HLS Video Stream & Mental Health Suggestions */}
       <CTASection
         onFeedbackClick={() => handleOpenModal('feedback')}
       />
 
-      {/* 7. Footer */}
+      {/* 8. Footer */}
       <Footer />
 
       {/* Interactive Modal */}

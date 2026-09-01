@@ -86,11 +86,11 @@ export const CTASection: React.FC<CTASectionProps> = ({
         autoPlay
         loop
         playsInline
-        className="absolute inset-0 w-full h-full object-cover z-0 pointer-events-none opacity-40"
+        className="absolute inset-0 w-full h-full object-cover z-0 pointer-events-none opacity-65"
       />
 
-      {/* Dark Overlay */}
-      <div className="absolute inset-0 bg-background/80 backdrop-blur-[2px] z-[1] pointer-events-none" />
+      {/* Dark Gradient Overlay */}
+      <div className="absolute inset-0 bg-gradient-to-b from-black/80 via-black/45 to-black/90 z-[1] pointer-events-none" />
 
       {/* CTA Content Container */}
       <div className="relative z-10 max-w-6xl mx-auto px-6 md:px-12 flex flex-col items-center">
