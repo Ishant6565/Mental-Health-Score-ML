@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200" fill="none">
+  <rect width="200" height="200" rx="36" fill="#0A0A0A"/>
+  <rect width="200" height="200" rx="36" stroke="rgba(255,255,255,0.1)" stroke-width="1.5"/>
+  <!-- Google AI / Gemini Sparkle Icon in pure white -->
+  <g transform="translate(50, 50)" fill="#FFFFFF">
+    <path d="M50 0C50 27.6142 27.6142 50 0 50C27.6142 50 50 72.3858 50 100C50 72.3858 72.3858 50 100 50C72.3858 50 50 27.6142 50 0Z"/>
+  </g>
+</svg>
